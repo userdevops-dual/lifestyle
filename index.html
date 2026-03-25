@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIFE LADDER – The Ultimate Wealth Simulator</title>
+  <meta name="description" content="Experience every financial class from Poor to Infinity Wealth in this ultra-premium cinematic wealth simulation game." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- PARTICLE LAYER -->
+  <canvas id="particleCanvas"></canvas>
+
+  <!-- ============ LANDING SCREEN ============ -->
+  <div id="landingScreen" class="screen active">
+    <div class="landing-bg"></div>
+    <div class="landing-content">
+      <div class="logo-glow">
+        <div class="logo-top">LIFE LADDER</div>
+        <div class="logo-sub">THE ULTIMATE WEALTH SIMULATOR</div>
+      </div>
+      <div class="tagline" id="typedTagline"></div>
+      <div class="choose-destiny">
+        <div class="destiny-text">Choose Your Destiny</div>
+        <div class="destiny-line"></div>
+      </div>
+      <div class="class-selector">
+        <button class="class-btn poor"        data-class="poor"        id="btnPoor">
+          <span class="class-icon">🏚️</span>
+          <span class="class-name">Poor</span>
+          <span class="class-range">$0 – $9,999</span>
+        </button>
+        <button class="class-btn middle"      data-class="middle"      id="btnMiddle">
+          <span class="class-icon">🏠</span>
+          <span class="class-name">Middle Class</span>
+          <span class="class-range">$10K – $999K</span>
+        </button>
+        <button class="class-btn millionaire" data-class="millionaire" id="btnMillionaire">
+          <span class="class-icon">💼</span>
+          <span class="class-name">Millionaire</span>
+          <span class="class-range">$1M – $999M</span>
+        </button>
+        <button class="class-btn billionaire" data-class="billionaire" id="btnBillionaire">
+          <span class="class-icon">🏛️</span>
+          <span class="class-name">Billionaire</span>
+          <span class="class-range">$1B – $999B</span>
+        </button>
+        <button class="class-btn trillionaire" data-class="trillionaire" id="btnTrillionaire">
+          <span class="class-icon">🌆</span>
+          <span class="class-name">Trillionaire</span>
+          <span class="class-range">$1T – $999T</span>
+        </button>
+        <button class="class-btn infinity"    data-class="infinity"    id="btnInfinity">
+          <span class="class-icon">∞</span>
+          <span class="class-name">Infinity Wealth</span>
+          <span class="class-range">Beyond Measure</span>
+        </button>
+      </div>
+    </div>
+    <div class="scroll-hint">▼ ENTER THE SIMULATION</div>
+  </div>
+
+  <!-- ============ GAME SCREEN ============ -->
+  <div id="gameScreen" class="screen">
+
+    <!-- TOP HUD -->
+    <header class="hud-bar">
+      <button class="hud-back-btn" id="backBtn">← Exit</button>
+      <div class="hud-class-badge" id="hudClassBadge">POOR</div>
+      <div class="hud-networth">
+        <span class="hud-label">NET WORTH</span>
+        <span class="hud-amount" id="hudNetWorth">$0</span>
+      </div>
+      <div class="hud-income">
+        <span class="hud-label">INCOME/SEC</span>
+        <span class="hud-amount" id="hudIncome">$0</span>
+      </div>
+      <div class="hud-level">
+        <span class="hud-label">LEVEL</span>
+        <span class="hud-amount" id="hudLevel">1</span>
+      </div>
+    </header>
+
+    <!-- XP PROGRESS BAR -->
+    <div class="xp-bar-outer">
+      <div class="xp-bar-inner" id="xpBar"></div>
+      <span class="xp-label" id="xpLabel">XP: 0 / 100</span>
+    </div>
+
+    <!-- ENVIRONMENT -->
+    <div class="env-wrapper" id="envWrapper">
+      <div class="env-bg" id="envBg"></div>
+      <div class="env-overlay">
+        <h2 class="env-title" id="envTitle">SURVIVAL MODE</h2>
+        <p class="env-subtitle" id="envSubtitle">Earn money, survive, and climb the ladder.</p>
+      </div>
+    </div>
+
+    <!-- MAIN GAME LAYOUT -->
+    <div class="game-layout">
+
+      <!-- LEFT: ACTIONS -->
+      <aside class="panel panel-actions">
+        <h3 class="panel-title">⚡ ACTIONS</h3>
+        <div id="actionButtons" class="action-grid"></div>
+        <div class="mission-box">
+          <h4>🎯 Current Mission</h4>
+          <p id="missionText">Complete daily tasks to earn XP.</p>
+          <div class="mission-progress-outer"><div class="mission-progress-inner" id="missionProgress"></div></div>
+          <span id="missionPct">0%</span>
+        </div>
+      </aside>
+
+      <!-- CENTER: STORE / PURCHASES -->
+      <main class="panel panel-store">
+        <h3 class="panel-title">🛒 PURCHASE POWER</h3>
+        <div class="qty-selector">
+          <button class="qty-btn active" data-qty="1">×1</button>
+          <button class="qty-btn" data-qty="10">×10</button>
+          <button class="qty-btn" data-qty="100">×100</button>
+          <button class="qty-btn" data-qty="1000">×1K</button>
+        </div>
+        <div id="storeItems" class="store-grid"></div>
+      </main>
+
+      <!-- RIGHT: STATS + ACHIEVEMENTS -->
+      <aside class="panel panel-stats">
+        <h3 class="panel-title">📊 STATS</h3>
+        <div class="stat-row"><span>Total Earned</span><span id="statTotalEarned">$0</span></div>
+        <div class="stat-row"><span>Total Spent</span><span id="statTotalSpent">$0</span></div>
+        <div class="stat-row"><span>Items Owned</span><span id="statItemsOwned">0</span></div>
+        <div class="stat-row"><span>Purchases</span><span id="statPurchases">0</span></div>
+        <div class="stat-row"><span>Play Time</span><span id="statPlayTime">0:00</span></div>
+
+        <h3 class="panel-title" style="margin-top:1.5rem">🏆 ACHIEVEMENTS</h3>
+        <div id="achievementList" class="achievement-list"></div>
+
+        <h3 class="panel-title" style="margin-top:1.5rem">🎁 DAILY REWARD</h3>
+        <button class="daily-btn" id="dailyRewardBtn">Claim Daily Bonus</button>
+
+        <h3 class="panel-title" style="margin-top:1.5rem">⭐ PREMIUM</h3>
+        <button class="premium-btn" id="premiumBtn">Upgrade to Premium</button>
+      </aside>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast"></div>
+
+  <!-- TRANSITION OVERLAY -->
+  <div id="transitionOverlay" class="transition-overlay">
+    <div class="transition-text" id="transitionText">Entering...</div>
+  </div>
+
+  <!-- ACHIEVEMENT POPUP -->
+  <div id="achievementPopup" class="achievement-popup">
+    <div class="achievement-popup-icon" id="achIcon">🏆</div>
+    <div class="achievement-popup-content">
+      <div class="achievement-popup-title">Achievement Unlocked!</div>
+      <div class="achievement-popup-name" id="achName"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

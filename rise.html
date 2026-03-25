@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>RISE TO TRILLIONAIRE</title>
+<meta name="description" content="A decision-based life simulation game. Start from poverty and rise to become a Trillionaire."/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#d4a017;--gold-l:#f0c040;--gold-d:#9a6e00;
+  --bg:#06060e;--bg2:#0d0d1e;--bg3:#13132a;
+  --glass:rgba(255,255,255,.04);--gb:rgba(212,160,23,.2);
+  --green:#00e87a;--red:#ff4455;--blue:#00cfff;
+  --r:12px;
+}
+html{font-size:16px}
+body{background:var(--bg);color:#e8e8f0;font-family:'Poppins',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── PARTICLES ── */
+#cvs{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35}
+
+/* ── LANDING ── */
+#landing{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse 80% 50% at 50% 0%,#1a1008,transparent),var(--bg);
+  gap:1.8rem;padding:1.5rem;text-align:center}
+#landing h1{font-family:'Orbitron',monospace;font-size:clamp(2rem,7vw,5rem);font-weight:900;
+  background:linear-gradient(135deg,#f0c040,#d4a017 40%,#fff3b0 60%,#d4a017);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 40px rgba(212,160,23,.5));line-height:1.1}
+#landing .sub{font-family:'Montserrat',sans-serif;letter-spacing:.25em;font-size:.8rem;color:rgba(212,160,23,.6);margin-top:.3rem}
+#landing p{max-width:480px;color:rgba(255,255,255,.55);font-size:.95rem;line-height:1.7}
+.gold-btn{background:linear-gradient(135deg,var(--gold-d),var(--gold),var(--gold-l));color:#000;border:none;
+  border-radius:8px;padding:.85rem 2.4rem;font-family:'Orbitron',monospace;font-size:.9rem;font-weight:700;
+  letter-spacing:.12em;cursor:pointer;transition:all .3s;box-shadow:0 0 30px rgba(212,160,23,.3)}
+.gold-btn:hover{transform:translateY(-3px);box-shadow:0 0 50px rgba(212,160,23,.55)}
+
+/* ── GAME SCREEN ── */
+#game{display:none;flex-direction:column;min-height:100vh;position:relative;z-index:1}
+
+/* HUD */
+.hud{display:flex;align-items:center;gap:.7rem;padding:.7rem 1.2rem;
+  background:rgba(6,6,14,.92);border-bottom:1px solid var(--gb);backdrop-filter:blur(16px);
+  flex-wrap:wrap;position:sticky;top:0;z-index:50}
+.hud-logo{font-family:'Orbitron',monospace;font-size:.85rem;font-weight:900;
+  background:linear-gradient(135deg,var(--gold),var(--gold-l));-webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;background-clip:text;white-space:nowrap;flex-shrink:0}
+.hud-stat{display:flex;flex-direction:column;align-items:center;background:var(--glass);
+  border:1px solid var(--gb);border-radius:8px;padding:.3rem .8rem;min-width:110px}
+.hud-stat .lbl{font-family:'Montserrat',sans-serif;font-size:.52rem;letter-spacing:.12em;color:rgba(255,255,255,.38);text-transform:uppercase}
+.hud-stat .val{font-family:'Orbitron',monospace;font-size:.9rem;font-weight:700;color:var(--gold-l)}
+.hud-stat .val.pos{color:var(--green)}
+.hud-stat .val.neg{color:var(--red)}
+.month-badge{margin-left:auto;font-family:'Montserrat',sans-serif;font-size:.7rem;
+  color:rgba(255,255,255,.35);letter-spacing:.08em;white-space:nowrap}
+
+/* STAGE PROGRESS */
+.stage-bar{padding:.9rem 1.4rem;background:var(--bg2);border-bottom:1px solid rgba(255,255,255,.04)}
+.stage-labels{display:flex;justify-content:space-between;font-family:'Montserrat',sans-serif;
+  font-size:.62rem;letter-spacing:.06em;color:rgba(255,255,255,.35);margin-bottom:.45rem}
+.stage-labels .active-stage{color:var(--gold-l);font-weight:700}
+.prog-track{height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;position:relative}
+.prog-fill{height:100%;border-radius:4px;transition:width .7s cubic-bezier(.4,0,.2,1);
+  background:linear-gradient(90deg,var(--gold-d),var(--gold-l),var(--blue));
+  box-shadow:0 0 12px var(--gold)}
+
+/* MAIN LAYOUT */
+.main{display:grid;grid-template-columns:1fr 380px;gap:1rem;padding:1rem;flex:1}
+
+/* DECISION PANEL */
+.decision-panel{display:flex;flex-direction:column;gap:1rem}
+.scenario-card{background:var(--glass);border:1px solid var(--gb);border-radius:var(--r);
+  padding:1.4rem;position:relative;overflow:hidden}
+.scenario-card::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(212,160,23,.05),transparent);pointer-events:none}
+.scenario-label{font-family:'Montserrat',sans-serif;font-size:.6rem;letter-spacing:.18em;
+  color:var(--gold);text-transform:uppercase;margin-bottom:.4rem;font-weight:700}
+.scenario-icon{font-size:2rem;margin-bottom:.5rem}
+.scenario-title{font-family:'Orbitron',monospace;font-size:1.05rem;font-weight:700;
+  color:#fff;margin-bottom:.5rem;line-height:1.3}
+.scenario-desc{font-size:.88rem;color:rgba(255,255,255,.65);line-height:1.6}
+.scenario-amount{font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:900;
+  color:var(--gold-l);margin:.6rem 0;text-shadow:0 0 20px rgba(212,160,23,.4)}
+
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.choice-btn{background:var(--glass);border:1px solid var(--gb);border-radius:10px;
+  padding:1rem .9rem;cursor:pointer;transition:all .25s;text-align:left;
+  display:flex;flex-direction:column;gap:.3rem;position:relative;overflow:hidden}
+.choice-btn::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .25s;
+  background:linear-gradient(135deg,rgba(212,160,23,.1),transparent)}
+.choice-btn:hover{border-color:var(--gold);transform:translateY(-3px);
+  box-shadow:0 8px 25px rgba(212,160,23,.15)}
+.choice-btn:hover::before{opacity:1}
+.choice-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.choice-icon{font-size:1.4rem}
+.choice-label{font-family:'Montserrat',sans-serif;font-size:.78rem;font-weight:700;color:var(--gold-l)}
+.choice-desc{font-size:.7rem;color:rgba(255,255,255,.5)}
+.choice-risk{font-family:'Orbitron',monospace;font-size:.62rem;margin-top:.2rem}
+.risk-low{color:var(--green)}.risk-med{color:var(--gold)}.risk-high{color:var(--red)}
+
+/* RESULT CARD */
+.result-card{background:var(--glass);border:1px solid var(--gb);border-radius:var(--r);
+  padding:1.4rem;display:none;animation:fadeSlide .4s ease}
+.result-card.show{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.result-emoji{font-size:2.5rem;margin-bottom:.6rem}
+.result-title{font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;margin-bottom:.4rem}
+.result-title.win{color:var(--green)}.result-title.lose{color:var(--red)}.result-title.neutral{color:var(--gold-l)}
+.result-body{font-size:.85rem;color:rgba(255,255,255,.65);line-height:1.6;margin-bottom:.9rem}
+.result-delta{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:700;margin-bottom:.9rem}
+.delta-pos{color:var(--green)}.delta-neg{color:var(--red)}
+.next-btn{width:100%;padding:.8rem;background:linear-gradient(135deg,var(--gold-d),var(--gold));
+  border:none;border-radius:8px;font-family:'Orbitron',monospace;font-size:.82rem;font-weight:700;
+  letter-spacing:.1em;cursor:pointer;color:#000;transition:all .3s}
+.next-btn:hover{box-shadow:0 0 30px rgba(212,160,23,.4);transform:translateY(-2px)}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:1rem}
+.side-card{background:var(--glass);border:1px solid var(--gb);border-radius:var(--r);padding:1.1rem}
+.side-title{font-family:'Montserrat',sans-serif;font-size:.65rem;letter-spacing:.2em;font-weight:700;
+  color:var(--gold);text-transform:uppercase;margin-bottom:.8rem;
+  padding-bottom:.5rem;border-bottom:1px solid rgba(212,160,23,.12)}
+.stat-row{display:flex;justify-content:space-between;align-items:center;
+  padding:.38rem 0;border-bottom:1px solid rgba(255,255,255,.03);font-size:.82rem}
+.stat-row:last-child{border:none}
+.stat-row .k{color:rgba(255,255,255,.45);font-family:'Montserrat',sans-serif;font-size:.75rem}
+.stat-row .v{font-family:'Orbitron',monospace;font-size:.78rem;font-weight:700;color:var(--gold-l)}
+.stat-row .v.g{color:var(--green)}.stat-row .v.r{color:var(--red)}
+
+/* LOG */
+.log-list{display:flex;flex-direction:column;gap:.4rem;max-height:220px;overflow-y:auto}
+.log-list::-webkit-scrollbar{width:3px}
+.log-list::-webkit-scrollbar-thumb{background:var(--gold-d);border-radius:2px}
+.log-item{font-size:.72rem;padding:.4rem .6rem;border-radius:6px;
+  background:rgba(255,255,255,.03);border-left:2px solid var(--gold-d);
+  color:rgba(255,255,255,.55);line-height:1.4}
+.log-item.good{border-color:var(--green);color:rgba(0,232,122,.75)}
+.log-item.bad{border-color:var(--red);color:rgba(255,68,85,.75)}
+.log-item.event{border-color:var(--blue);color:rgba(0,207,255,.75)}
+
+/* LEVEL UP OVERLAY */
+#lvlOverlay{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.82);backdrop-filter:blur(8px)}
+#lvlOverlay.show{display:flex}
+.lvl-box{text-align:center;padding:2.5rem 3rem;background:var(--bg3);
+  border:2px solid var(--gold);border-radius:20px;
+  box-shadow:0 0 60px rgba(212,160,23,.35);animation:popIn .4s cubic-bezier(.4,0,.2,1)}
+@keyframes popIn{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.lvl-box .trophy{font-size:3.5rem;margin-bottom:.8rem}
+.lvl-box h2{font-family:'Orbitron',monospace;font-size:1.3rem;color:var(--gold-l);margin-bottom:.3rem}
+.lvl-box p{color:rgba(255,255,255,.6);font-size:.88rem;margin-bottom:1.2rem}
+.lvl-box .new-stage{font-family:'Orbitron',monospace;font-size:1.8rem;font-weight:900;
+  color:var(--gold-l);text-shadow:0 0 30px rgba(212,160,23,.7)}
+
+/* WIN SCREEN */
+#winScreen{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:1.2rem;text-align:center;padding:2rem;
+  background:radial-gradient(ellipse at center,#1a1200,var(--bg))}
+#winScreen.show{display:flex}
+#winScreen h1{font-family:'Orbitron',monospace;font-size:clamp(2rem,6vw,4rem);font-weight:900;
+  background:linear-gradient(135deg,#f0c040,var(--gold-l),#fff8b0);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 40px rgba(212,160,23,.7))}
+#winScreen p{color:rgba(255,255,255,.65);max-width:500px;line-height:1.7}
+
+/* TOAST */
+#toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--bg3);border:1px solid var(--gold-d);border-radius:8px;
+  padding:.6rem 1.4rem;font-size:.84rem;z-index:400;
+  transition:all .35s;opacity:0;white-space:nowrap}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+#toast.g{border-color:var(--green)}.t-bad{border-color:var(--red)!important}
+
+@media(max-width:768px){
+  .main{grid-template-columns:1fr}
+  .sidebar{order:-1}
+  .choices{grid-template-columns:1fr}
+  .hud{gap:.4rem}
+  .hud-stat{min-width:80px}
+}
+</style>
+</head>
+<body>
+<canvas id="cvs"></canvas>
+
+<!-- LANDING -->
+<div id="landing">
+  <div>
+    <h1>RISE TO<br>TRILLIONAIRE</h1>
+    <div class="sub">A LIFE SIMULATION GAME</div>
+  </div>
+  <p>Start from <strong style="color:var(--gold)">$500</strong> and make smart decisions every month.<br>
+  Invest, hustle, build businesses — can you rise to a <strong style="color:var(--gold)">Trillionaire?</strong></p>
+  <button class="gold-btn" onclick="startGame()">▶ START YOUR JOURNEY</button>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <!-- HUD -->
+  <header class="hud">
+    <div class="hud-logo">RISE TO TRILLIONAIRE</div>
+    <div class="hud-stat"><div class="lbl">Cash</div><div class="val" id="hudCash">$500</div></div>
+    <div class="hud-stat"><div class="lbl">Income/mo</div><div class="val pos" id="hudIncome">$1,200</div></div>
+    <div class="hud-stat"><div class="lbl">Expenses/mo</div><div class="val neg" id="hudExp">$800</div></div>
+    <div class="hud-stat"><div class="lbl">Net Worth</div><div class="val" id="hudNW">$500</div></div>
+    <div class="month-badge" id="monthBadge">Month 1</div>
+  </header>
+
+  <!-- STAGE PROGRESS -->
+  <div class="stage-bar">
+    <div class="stage-labels" id="stageLabels"></div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="decision-panel">
+      <!-- Scenario Card -->
+      <div class="scenario-card" id="scenarioCard">
+        <div class="scenario-label">📅 DECISION TIME</div>
+        <div class="scenario-icon" id="sIcon">💼</div>
+        <div class="scenario-title" id="sTitle">Loading...</div>
+        <div class="scenario-desc" id="sDesc"></div>
+        <div class="scenario-amount" id="sAmount"></div>
+        <div class="choices" id="choicesGrid"></div>
+      </div>
+      <!-- Result Card -->
+      <div class="result-card" id="resultCard">
+        <div class="result-emoji" id="rEmoji"></div>
+        <div class="result-title" id="rTitle"></div>
+        <div class="result-body" id="rBody"></div>
+        <div class="result-delta" id="rDelta"></div>
+        <button class="next-btn" id="nextBtn" onclick="nextTurn()">NEXT MONTH →</button>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="side-card">
+        <div class="side-title">📊 Financial Dashboard</div>
+        <div class="stat-row"><span class="k">Stage</span><span class="v" id="sStage">Poor</span></div>
+        <div class="stat-row"><span class="k">Cash on Hand</span><span class="v" id="sCash">$500</span></div>
+        <div class="stat-row"><span class="k">Monthly Income</span><span class="v g" id="sIncome">$1,200</span></div>
+        <div class="stat-row"><span class="k">Monthly Expenses</span><span class="v r" id="sExp">$800</span></div>
+        <div class="stat-row"><span class="k">Net Savings/mo</span><span class="v" id="sSavings">$400</span></div>
+        <div class="stat-row"><span class="k">Net Worth</span><span class="v" id="sNW">$500</span></div>
+        <div class="stat-row"><span class="k">Investments</span><span class="v" id="sInvest">$0</span></div>
+        <div class="stat-row"><span class="k">Months Played</span><span class="v" id="sMonths">1</span></div>
+      </div>
+      <div class="side-card">
+        <div class="side-title">📜 Event Log</div>
+        <div class="log-list" id="logList"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- LEVEL UP OVERLAY -->
+<div id="lvlOverlay">
+  <div class="lvl-box">
+    <div class="trophy">🏆</div>
+    <h2>STAGE UNLOCKED!</h2>
+    <p>You've climbed the ladder!</p>
+    <div class="new-stage" id="newStageName"></div>
+    <br>
+    <button class="gold-btn" onclick="closeLvl()">KEEP CLIMBING →</button>
+  </div>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="winScreen">
+  <div style="font-size:4rem">💎</div>
+  <h1>YOU ARE A TRILLIONAIRE!</h1>
+  <p>From $500 to $1 Trillion — you've conquered the ultimate financial journey. The world is yours.</p>
+  <div id="winStats" style="font-family:'Orbitron',monospace;font-size:.9rem;color:var(--gold);"></div>
+  <button class="gold-btn" onclick="location.reload()">PLAY AGAIN</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── PARTICLES ──
+(()=>{
+  const c=document.getElementById('cvs'),x=c.getContext('2d');
+  const resize=()=>{c.width=innerWidth;c.height=innerHeight};
+  resize();addEventListener('resize',resize);
+  const pts=Array.from({length:90},()=>({
+    x:Math.random()*innerWidth,y:Math.random()*innerHeight,
+    vx:(Math.random()-.5)*.25,vy:-Math.random()*.4-.05,
+    s:Math.random()*1.2+.2,a:Math.random()*.4+.1,
+    col:Math.random()>.7?'#d4a017':'#ffffff'
+  }));
+  const draw=()=>{
+    x.clearRect(0,0,c.width,c.height);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.a-=.0008;
+      if(p.y<0||p.a<=0){p.y=c.height;p.x=Math.random()*c.width;p.a=Math.random()*.4+.1}
+      x.save();x.globalAlpha=p.a;x.fillStyle=p.col;
+      x.beginPath();x.arc(p.x,p.y,p.s,0,Math.PI*2);x.fill();x.restore();
+    });
+    requestAnimationFrame(draw);
+  };draw();
+})();
+
+// ── GAME DATA ──
+const STAGES=[
+  {name:'Poor',       min:0,        max:9999,       color:'#c47d3a'},
+  {name:'Worker',     min:10000,    max:99999,       color:'#60a0ff'},
+  {name:'Middle Class',min:100000,  max:999999,      color:'#d4a017'},
+  {name:'Millionaire',min:1000000,  max:999999999,   color:'#bf59ff'},
+  {name:'Billionaire',min:1000000000,max:999999999999,color:'#00cfff'},
+  {name:'Trillionaire',min:1e12,    max:Infinity,    color:'#f0c040'},
+];
+
+const SCENARIOS=[
+  // Poor/Worker
+  {stage:0,icon:'💼',title:'Job Offer',
+   desc:'You received a job offer. Your monthly salary will be $1,200.',amount:'+ $1,200 / month',
+   choices:[
+     {icon:'✅',label:'Accept Job',desc:'Stable income, less risk',risk:'low',
+      action:s=>{s.income+=1200;addLog('Accepted job +$1,200/mo','good');return {type:'win',title:'Employed!',body:'You got the job! Monthly income increased.',delta:'+$1,200/month income'}}},
+     {icon:'💡',label:'Negotiate',desc:'Ask for 20% more',risk:'med',
+      action:s=>{if(Math.random()>.45){s.income+=1440;addLog('Negotiated salary!','good');return {type:'win',title:'Negotiation Success!',body:'They agreed to $1,440/month!',delta:'+$1,440/month income'}}
+        else{s.income+=1200;addLog('Negotiation failed, accepted $1,200','');return {type:'neutral',title:'No Deal on Raise',body:'They said no. You took the original offer.',delta:'+$1,200/month income'}}}},
+     {icon:'🚀',label:'Keep Freelancing',desc:'Risky but high reward',risk:'high',
+      action:s=>{if(Math.random()>.55){const e=rand(800,2500);s.cash+=e;addLog(`Freelance payout $${fmt(e)}`,'good');return {type:'win',title:'Freelance Win!',body:'Big project landed!',delta:`+$${fmt(e)} cash`}}
+        else{addLog('No freelance clients','bad');return {type:'lose',title:'Dry Spell',body:'No clients this month.',delta:'$0 earned'}}}},
+     {icon:'❌',label:'Decline All',desc:'Rest and wait',risk:'low',
+      action:s=>{addLog('Declined job offer','');return {type:'neutral',title:'Taking a Break',body:'You rested. No income change.',delta:'No change'}}},
+   ]},
+  {stage:0,icon:'💰',title:'You Saved $500!',
+   desc:'You worked extra shifts and saved $500 this month. What will you do with it?',amount:'$500 available',
+   choices:[
+     {icon:'📈',label:'Invest in Stocks',desc:'High risk, high reward',risk:'high',
+      action:s=>{if(Math.random()>.45){const g=rand(100,700);s.cash+=g;s.investments+=500;addLog(`Stock profit +$${fmt(g)}`,'good');return {type:'win',title:'Market Rally!',body:'Stocks went up!',delta:`+$${fmt(g)} profit`}}
+        else{s.cash-=300;addLog('Stock loss -$300','bad');return {type:'lose',title:'Market Crash',body:'Stock dropped. You lost $300.',delta:'-$300 loss'}}}},
+     {icon:'🏦',label:'Put in Savings',desc:'Safe, low return',risk:'low',
+      action:s=>{s.cash+=25;addLog('Saved +$25 interest','good');return {type:'neutral',title:'Safely Saved',body:'2% interest earned.',delta:'+$25 interest'}}},
+     {icon:'📚',label:'Buy a Course',desc:'Invest in yourself',risk:'low',
+      action:s=>{s.cash-=200;s.income+=100;addLog('Skill course: +$100/mo income','good');return {type:'win',title:'Skills Upgraded!',body:'New skill raised your income!',delta:'+$100/month income, -$200 cost'}}},
+     {icon:'🛍️',label:'Spend on Lifestyle',desc:'Enjoy your money',risk:'low',
+      action:s=>{s.cash-=500;s.expenses+=100;addLog('Lifestyle upgrade, -$500','bad');return {type:'neutral',title:'Enjoyed Life',body:'Money spent on experiences.',delta:'-$500, +$100/mo expenses'}}},
+   ]},
+  {stage:0,icon:'🚗',title:'Side Hustle Opportunity',
+   desc:'A friend offers you a ride-sharing job on weekends. Could earn $600/month extra.',amount:'$600 potential',
+   choices:[
+     {icon:'✅',label:'Start Driving',desc:'+$600/mo side income',risk:'low',
+      action:s=>{s.income+=600;addLog('Side hustle: +$600/mo','good');return {type:'win',title:'Hustle Started!',body:'Weekend driving is paying off.',delta:'+$600/month income'}}},
+     {icon:'📱',label:'Start Delivery App',desc:'+$400/mo flexible',risk:'low',
+      action:s=>{s.income+=400;addLog('Delivery hustle: +$400/mo','good');return {type:'win',title:'Deliveries Paying Off',body:'Flexible income stream added.',delta:'+$400/month income'}}},
+     {icon:'🧠',label:'Build an App',desc:'Big risk, huge return',risk:'high',
+      action:s=>{if(Math.random()>.6){s.income+=2000;addLog('App launched! +$2,000/mo','good');return {type:'win',title:'App Success!',body:'Your app is earning!',delta:'+$2,000/month income'}}
+        else{s.cash-=300;addLog('App failed, lost $300','bad');return {type:'lose',title:'App Flopped',body:'The app got no downloads.',delta:'-$300 development cost'}}}},
+     {icon:'😴',label:'Rest This Month',desc:'Recharge',risk:'low',
+      action:s=>{addLog('Rested this month','');return {type:'neutral',title:'Took It Easy',body:'No changes. Well rested!',delta:'No change'}}},
+   ]},
+  // Middle Class
+  {stage:2,icon:'🏠',title:'Real Estate Deal',
+   desc:'A property agent shows you a house you can rent out for $1,500/month. Cost: $50,000.',amount:'$1,500/mo potential',
+   choices:[
+     {icon:'🏡',label:'Buy the House',desc:'Rent it out',risk:'med',
+      action:s=>{if(s.cash>=50000){s.cash-=50000;s.income+=1500;s.investments+=50000;addLog('Bought rental property +$1,500/mo','good');return {type:'win',title:'Landlord!',body:'Property rented out!',delta:'+$1,500/month income, -$50,000'}}
+        else{addLog('Not enough cash for property','bad');return {type:'lose',title:"Can't Afford It",body:'You need $50,000 to buy.',delta:'0 — Need more savings'}}}},
+     {icon:'📊',label:'Invest in REITs',desc:'Real estate funds',risk:'med',
+      action:s=>{const amt=Math.min(s.cash,10000);s.cash-=amt;s.investments+=amt;const r=rand(500,2000);s.cash+=r;addLog(`REIT return +$${fmt(r)}`,'good');return {type:'win',title:'REIT Profit',body:'Real estate funds paid out.',delta:`+$${fmt(r)} return`}}},
+     {icon:'📈',label:'Invest in Stocks',desc:'Diversify portfolio',risk:'high',
+      action:s=>{const a=Math.min(5000,s.cash);s.cash-=a;if(Math.random()>.4){const g=Math.floor(a*rand(1.1,1.8));s.cash+=g;s.investments+=a;addLog(`Stock win +$${fmt(g-a)}`,'good');return {type:'win',title:'Portfolio Grew!',body:'Smart investment paid off.',delta:`+$${fmt(g-a)} profit`}}
+        else{addLog(`Stock loss -$${fmt(Math.floor(a*.4))}`,'bad');return {type:'lose',title:'Market Dip',body:'Stocks dropped temporarily.',delta:`-$${fmt(Math.floor(a*.4))}`}}}},
+     {icon:'🏦',label:'Keep Saving',desc:'Low risk approach',risk:'low',
+      action:s=>{const i=Math.floor(s.cash*.03);s.cash+=i;addLog(`Savings interest +$${fmt(i)}`,i>0?'good':'');return {type:'neutral',title:'Safe Savings',body:'3% interest on savings.',delta:`+$${fmt(i)} interest`}}},
+   ]},
+  {stage:2,icon:'💼',title:'Business Investment',
+   desc:'A friend wants you to invest $20,000 in their startup. They promise 3× return in 6 months.',amount:'$20,000 required',
+   choices:[
+     {icon:'🤝',label:'Invest $20K',desc:'High risk, 3x potential',risk:'high',
+      action:s=>{if(s.cash>=20000){s.cash-=20000;s.investments+=20000;if(Math.random()>.5){s.cash+=60000;addLog('Startup 3x return! +$60,000','good');return {type:'win',title:'Startup Success!',body:'The startup exploded!',delta:'+$60,000 return on $20K'}}
+        else{addLog('Startup failed, -$20,000','bad');return {type:'lose',title:'Startup Failed',body:"Company went bankrupt. You lost your investment.",delta:'-$20,000 lost'}}}
+        else{addLog('Not enough cash','bad');return {type:'lose',title:"Can't Invest",body:'Need $20,000.',delta:'Cannot afford'}}}},
+     {icon:'🧐',label:'Invest Half ($10K)',desc:'Reduce risk',risk:'med',
+      action:s=>{if(s.cash>=10000){s.cash-=10000;s.investments+=10000;if(Math.random()>.5){s.cash+=25000;addLog('Partial startup win +$25K','good');return {type:'win',title:'Half-Bet Won!',body:'Startup grew. Your 10K turned into 25K.',delta:'+$15,000 profit'}}
+        else{addLog('Startup failed, -$10K','bad');return {type:'lose',title:'Partial Loss',body:'You lost $10K.',delta:'-$10,000'}}}
+        else{return {type:'neutral',title:"Can't Invest",body:'Not enough cash.',delta:'Skip'}}}},
+     {icon:'❌',label:'Decline',desc:'Too risky',risk:'low',
+      action:s=>{addLog('Declined risky investment','');return {type:'neutral',title:'Played It Safe',body:'You kept your money.',delta:'No change'}}},
+     {icon:'📈',label:'Index Funds Instead',desc:'Safer long-term return',risk:'low',
+      action:s=>{const a=Math.min(s.cash,5000);s.cash-=a;s.cash+=Math.floor(a*1.12);s.investments+=a;addLog(`Index fund +12% return`,''  );return {type:'neutral',title:'Index Fund Return',body:'Steady 12% annual return.',delta:`+$${fmt(Math.floor(a*.12))} profit`}}},
+   ]},
+  // Millionaire+
+  {stage:3,icon:'🏢',title:'Company Acquisition',
+   desc:'You can acquire a small company for $500,000. It generates $80,000/month revenue.',amount:'$500,000 deal',
+   choices:[
+     {icon:'🤑',label:'Acquire Company',desc:'+$80K/mo passive income',risk:'med',
+      action:s=>{if(s.cash>=500000){s.cash-=500000;s.income+=80000;s.investments+=500000;addLog('Acquired company +$80K/mo','good');return {type:'win',title:'Business Empire!',body:'Company acquired! Monthly revenue incoming.',delta:'+$80,000/month income'}}
+        else{return {type:'neutral',title:"Can't Afford",body:'You need $500,000.',delta:'Not enough cash'}}}},
+     {icon:'📊',label:'Invest in Hedge Fund',desc:'Professional money managers',risk:'high',
+      action:s=>{const a=Math.min(s.cash,200000);s.cash-=a;const r=Math.random()>.35?rand(1.15,2.1):0.7;s.cash+=Math.floor(a*r);s.investments+=a;const profit=Math.floor(a*(r-1));addLog(profit>0?`Hedge fund +$${fmt(profit)}`:`Hedge fund loss -$${fmt(-profit)}`,profit>0?'good':'bad');return profit>0?{type:'win',title:'Hedge Fund Win',body:'Portfolio outperformed market.',delta:`+$${fmt(profit)} profit`}:{type:'lose',title:'Fund Underperformed',body:'Market was tough.',delta:`-$${fmt(-profit)} loss`}}},
+     {icon:'🌍',label:'Global Real Estate',desc:'Multiple properties',risk:'med',
+      action:s=>{const a=Math.min(s.cash,300000);s.cash-=a;s.income+=Math.floor(a*.06);s.investments+=a;addLog(`Global RE: +$${fmt(Math.floor(a*.06))}/mo`,'good');return {type:'win',title:'Real Estate Empire',body:'Properties generating rent.',delta:`+$${fmt(Math.floor(a*.06))}/month`}}},
+     {icon:'🚀',label:'Tech Startup Series A',desc:'Bet on the future',risk:'high',
+      action:s=>{const a=Math.min(s.cash,250000);s.cash-=a;if(Math.random()>.4){const mult=rand(3,10);s.cash+=Math.floor(a*mult);addLog(`Series A ${mult.toFixed(1)}x return!`,'good');return {type:'win',title:'Startup Jackpot!',body:`${mult.toFixed(1)}x return on Series A!`,delta:`+$${fmt(Math.floor(a*(mult-1)))} profit`}}
+        else{s.cash+=Math.floor(a*.2);addLog('Startup failed, 80% loss','bad');return {type:'lose',title:'Startup Crashed',body:'Company folded.',delta:`-$${fmt(Math.floor(a*.8))} loss`}}}},
+   ]},
+  {stage:4,icon:'🌆',title:'Billionaire Deal',
+   desc:'A mega-merger opportunity. Invest $500M to gain control of an industry and earn $100M/month.',amount:'$500,000,000',
+   choices:[
+     {icon:'🏛️',label:'Mega-Merger',desc:'Industry control',risk:'high',
+      action:s=>{if(s.cash>=500000000){s.cash-=500000000;s.income+=100000000;s.investments+=500000000;addLog('Mega-merger! +$100M/mo','good');return {type:'win',title:'Industry Titan!',body:'You control the market now.',delta:'+$100,000,000/month'}}
+        else{return {type:'neutral',title:'Need More Capital',body:'$500M required.',delimiter:'Not enough'}}}},
+     {icon:'🛸',label:'Space Venture',desc:'Invest in space tech',risk:'high',
+      action:s=>{const a=Math.min(s.cash,100000000);s.cash-=a;if(Math.random()>.45){const g=Math.floor(a*rand(2,5));s.cash+=g;addLog(`Space tech ${(g/a).toFixed(1)}x return`,'good');return {type:'win',title:'Space Economy!',body:'Space industry boomed!',delta:`+$${fmt(g-a)} profit`}}
+        else{s.cash+=Math.floor(a*.3);addLog('Space venture grounded','bad');return {type:'lose',title:'Rocket Grounded',body:"Investment didn't orbit.",delta:`-$${fmt(Math.floor(a*.7))} loss`}}}},
+     {icon:'💊',label:'Pharma Acquisition',desc:'Healthcare empire',risk:'med',
+      action:s=>{const a=Math.min(s.cash,200000000);s.cash-=a;s.income+=Math.floor(a*.08);s.investments+=a;addLog(`Pharma: +$${fmt(Math.floor(a*.08))}/mo`,'good');return {type:'win',title:'Healthcare Mogul',body:'Pharma empire paying dividends.',delta:`+$${fmt(Math.floor(a*.08))}/month`}}},
+     {icon:'🌐',label:'Global Media Empire',desc:'Influence & income',risk:'med',
+      action:s=>{const a=Math.min(s.cash,150000000);s.cash-=a;s.income+=Math.floor(a*.05);s.investments+=a;addLog('Media empire acquired','good');return {type:'win',title:'Media Mogul!',body:'You control the narrative.',delta:`+$${fmt(Math.floor(a*.05))}/month`}}},
+   ]},
+];
+
+const EVENTS=[
+  {icon:'📢',title:'Promotion!',     good:true,  action:s=>{const b=Math.floor(s.income*.2);s.income+=b;return {delta:`+$${fmt(b)}/month income`,desc:'You got a 20% raise!'}}},
+  {icon:'💔',title:'Job Loss',       good:false, action:s=>{const l=Math.floor(s.income*.3);s.income=Math.max(0,s.income-l);return {delta:`-$${fmt(l)}/month`,desc:'You lost part of your income stream.'}}},
+  {icon:'🏥',title:'Medical Bill',   good:false, action:s=>{const b=rand(500,5000);s.cash-=b;return {delta:`-$${fmt(b)} emergency`,desc:'Unexpected medical expense.'}}},
+  {icon:'📉',title:'Market Crash',   good:false, action:s=>{const l=Math.floor(s.investments*.15);s.investments=Math.max(0,s.investments-l);return {delta:`-$${fmt(l)} portfolio`,desc:'Market dropped 15%. Portfolio shrank.'}}},
+  {icon:'🎉',title:'Bonus!',         good:true,  action:s=>{const b=Math.floor(s.income*.5);s.cash+=b;return {delta:`+$${fmt(b)} cash`,desc:'Annual bonus paid!'}}},
+  {icon:'🔥',title:'Viral Post!',    good:true,  action:s=>{const b=rand(1000,20000);s.cash+=b;s.income+=500;return {delta:`+$${fmt(b)} + $500/mo`,desc:'Your content went viral!'}}},
+  {icon:'🏆',title:'Business Win!',  good:true,  action:s=>{const b=Math.floor(s.income*.4);s.income+=b;return {delta:`+$${fmt(b)}/month`,desc:'Business is booming!'}}},
+  {icon:'🌊',title:'Flood Damage',   good:false, action:s=>{const l=rand(2000,8000);s.cash-=l;return {delta:`-$${fmt(l)} repair`,desc:'Property damage from flooding.'}}},
+  {icon:'💡',title:'Side Hustle Hit',good:true,  action:s=>{const b=rand(500,3000);s.cash+=b;return {delta:`+$${fmt(b)} cash`,desc:'Side project earned extra cash!'}}},
+  {icon:'📦',title:'Tax Refund',     good:true,  action:s=>{const r=Math.floor(s.income*.1);s.cash+=r;return {delta:`+$${fmt(r)} refund`,desc:'You got a tax refund!'}}},
+];
+
+// ── STATE ──
+let S={cash:500,income:1200,expenses:800,investments:0,netWorth:500,month:1,stageIdx:0,
+       pendingEvent:null,resolved:false};
+
+function rand(a,b){return a+Math.random()*(b-a)}
+function fmt(n){
+  if(n>=1e12)return(n/1e12).toFixed(2)+'T';
+  if(n>=1e9)return(n/1e9).toFixed(2)+'B';
+  if(n>=1e6)return(n/1e6).toFixed(2)+'M';
+  if(n>=1e3)return(n/1e3).toFixed(1)+'K';
+  return Math.floor(n).toLocaleString();
+}
+
+const logItems=[];
+function addLog(msg,type=''){
+  logItems.unshift({msg,type});
+  if(logItems.length>40)logItems.pop();
+  const list=document.getElementById('logList');
+  list.innerHTML=logItems.slice(0,15).map(l=>`<div class="log-item ${l.type}">${l.msg}</div>`).join('');
+}
+
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className=`toast show ${type}`;
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+function updateHUD(){
+  S.netWorth=S.cash+S.investments;
+  const els={hudCash:'$'+fmt(S.cash),hudIncome:'$'+fmt(S.income)+'/mo',
+    hudExp:'$'+fmt(S.expenses)+'/mo',hudNW:'$'+fmt(S.netWorth),
+    monthBadge:'Month '+S.month,
+    sCash:'$'+fmt(S.cash),sIncome:'$'+fmt(S.income),sExp:'$'+fmt(S.expenses),
+    sSavings:'$'+fmt(Math.max(0,S.income-S.expenses)),sNW:'$'+fmt(S.netWorth),
+    sInvest:'$'+fmt(S.investments),sMonths:S.month,sStage:STAGES[S.stageIdx].name};
+  Object.entries(els).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
+}
+
+function updateProgress(){
+  const stage=STAGES[S.stageIdx];
+  const labels=STAGES.map((st,i)=>`<span class="${i===S.stageIdx?'active-stage':''}">${st.name}</span>`).join('');
+  document.getElementById('stageLabels').innerHTML=labels;
+  let pct=0;
+  if(S.stageIdx<STAGES.length-1){
+    const next=STAGES[S.stageIdx+1];
+    pct=Math.min(100,(S.netWorth-stage.min)/(next.min-stage.min)*100);
+  } else pct=100;
+  document.getElementById('progFill').style.width=Math.max(0,pct)+'%';
+  // Check stage advance
+  const nextStage=STAGES[S.stageIdx+1];
+  if(nextStage&&S.netWorth>=nextStage.min){
+    S.stageIdx++;
+    document.getElementById('newStageName').textContent=STAGES[S.stageIdx].name;
+    document.getElementById('lvlOverlay').classList.add('show');
+    if(S.stageIdx===STAGES.length-1)setTimeout(()=>winGame(),1200);
+  }
+}
+
+function getScenario(){
+  const eligible=SCENARIOS.filter(sc=>sc.stage<=S.stageIdx);
+  return eligible[Math.floor(Math.random()*eligible.length)];
+}
+
+function renderScenario(sc){
+  document.getElementById('sIcon').textContent=sc.icon;
+  document.getElementById('sTitle').textContent=sc.title;
+  document.getElementById('sDesc').textContent=sc.desc;
+  document.getElementById('sAmount').textContent=sc.amount;
+  const grid=document.getElementById('choicesGrid');
+  grid.innerHTML='';
+  sc.choices.forEach(ch=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';
+    btn.innerHTML=`<span class="choice-icon">${ch.icon}</span>
+      <span class="choice-label">${ch.label}</span>
+      <span class="choice-desc">${ch.desc}</span>
+      <span class="choice-risk risk-${ch.risk}">Risk: ${ch.risk.toUpperCase()}</span>`;
+    btn.onclick=()=>resolve(ch,sc);
+    grid.appendChild(btn);
+  });
+}
+
+function resolve(choice,sc){
+  document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
+  const result=choice.action(S);
+  // Apply monthly net
+  S.cash+=S.income-S.expenses;
+  S.month++;
+  updateHUD();
+  updateProgress();
+  // Show result
+  const rc=document.getElementById('resultCard');
+  document.getElementById('rEmoji').textContent=result.type==='win'?'🎉':result.type==='lose'?'😬':'😐';
+  const rt=document.getElementById('rTitle');
+  rt.className='result-title '+(result.type==='win'?'win':result.type==='lose'?'lose':'neutral');
+  rt.textContent=result.title;
+  document.getElementById('rBody').textContent=result.body;
+  const rd=document.getElementById('rDelta');
+  rd.textContent=result.delta;
+  rd.className='result-delta '+(result.delta.startsWith('+')&&!result.delta.includes('month')?'delta-pos':result.delta.startsWith('-')?'delta-neg':'');
+  rc.classList.add('show');
+  // Maybe random event
+  if(Math.random()<0.28){
+    const ev=EVENTS[Math.floor(Math.random()*EVENTS.length)];
+    const er=ev.action(S);
+    S.pendingEvent={ev,er};
+    addLog(`⚡ ${ev.title}: ${er.desc}`,ev.good?'event':'bad');
+    updateHUD();
+  }
+  addLog(`Decision: ${choice.label}`,result.type==='win'?'good':result.type==='lose'?'bad':'');
+}
+
+function nextTurn(){
+  if(S.pendingEvent){
+    showToast(`⚡ ${S.pendingEvent.ev.title}: ${S.pendingEvent.er.delta}`,S.pendingEvent.ev.good?'g':'t-bad');
+    S.pendingEvent=null;
+  }
+  updateHUD();updateProgress();
+  document.getElementById('resultCard').classList.remove('show');
+  renderScenario(getScenario());
+}
+
+function closeLvl(){
+  document.getElementById('lvlOverlay').classList.remove('show');
+  showToast(`🎊 Welcome to ${STAGES[S.stageIdx].name} stage!`,'g');
+}
+
+function winGame(){
+  document.getElementById('winScreen').classList.add('show');
+  document.getElementById('winStats').textContent=`Net Worth: $${fmt(S.netWorth)} | Month ${S.month} | Stage: Trillionaire`;
+}
+
+function startGame(){
+  document.getElementById('landing').style.display='none';
+  document.getElementById('game').style.display='flex';
+  updateHUD();updateProgress();
+  renderScenario(getScenario());
+  addLog('Your journey begins with $500 and a dream.','');
+}
+</script>
+</body>
+</html>
